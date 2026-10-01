@@ -1,16 +1,18 @@
 using UnityEngine;
+using System.Collections;
 
 [RequireComponent(typeof(Rigidbody2D))]
 public class Ball : MonoBehaviour
 {
-
-    [SerializeField] private float speed = 10;
+    [SerializeField] private float baseSpeed = 15;
     [SerializeField] private float maxLaunchSlope = 0.25f;
     [SerializeField] private float maxBounceAngle = 60f;
+    [SerializeField] private float launchDelay = 1f;
+    [SerializeField] private float speedIncreasePerHit = 2f;
 
-    private Vector2 launchDirection;
     private Rigidbody2D body;
     private Collider2D bodyCollider;
+    private float currentSpeed;
 
     void Awake()
     {
@@ -20,8 +22,7 @@ public class Ball : MonoBehaviour
 
     void Start()
     {
-        launchDirection = new Vector2(RandomUtils.RandomSign(), Random.Range(-maxLaunchSlope, maxLaunchSlope));
-        body.linearVelocity = (launchDirection.normalized * speed);
+        StartCoroutine(LaunchAfterDelay(RandomUtils.RandomSign()));
     }
 
     void OnCollisionEnter2D(Collision2D collision)
@@ -35,7 +36,8 @@ public class Ball : MonoBehaviour
             Vector2 direction = MathUtils.DirectionFromAngle(angle);
             direction.x *= side;
 
-            body.linearVelocity = direction * speed;
+            currentSpeed += speedIncreasePerHit;
+            body.linearVelocity = direction * currentSpeed;
         }
     }
 
@@ -54,4 +56,25 @@ public class Ball : MonoBehaviour
         return Mathf.Clamp(offset / maxOffset, -1f, 1f);
     }
 
+    public void Launch(float horizontalDirection)
+    {
+        Vector2 launchDirection;
+
+        launchDirection = new Vector2(horizontalDirection, Random.Range(-maxLaunchSlope, maxLaunchSlope));
+        currentSpeed = baseSpeed;
+        body.linearVelocity = launchDirection.normalized * currentSpeed;
+    }
+
+    public void ResetBall(float horizontalDirection)
+    {
+        body.position = Vector2.zero;
+        body.linearVelocity = Vector2.zero;
+        StartCoroutine(LaunchAfterDelay(horizontalDirection));
+    }
+
+    private IEnumerator LaunchAfterDelay(float horizontalDirection)
+    {
+        yield return new WaitForSeconds(launchDelay);
+        Launch(horizontalDirection);
+    }
 }
